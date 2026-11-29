@@ -273,7 +273,10 @@ export function createOperative(opts: {
   // costs per-pixel work in every lit material, and adding one when an ally /
   // captive spawns mid-run changes the light count → every shader recompiles (big
   // freeze). Allies keep a detached light object so callers can still drive it.
-  if (opts.isPlayer) muzzlePoint.add(muzzleLight);
+  // Telefonda namlu ışığı yok: sürekli sahnede duran (çoğu zaman 0 şiddetli) bir ışık her
+  // pikselin maliyetine ekleniyordu; namlu parlaması sprite'ı aynen kalır.
+  const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (opts.isPlayer && !phone) muzzlePoint.add(muzzleLight);
 
   const blob = new THREE.Mesh(
     new THREE.CircleGeometry(0.48 * s, 20),

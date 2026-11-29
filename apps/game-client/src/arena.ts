@@ -430,7 +430,9 @@ export function createArena(container: HTMLElement, opts: { loadout?: RunLoadout
       return true;
     }
   })();
-  const QUALITY_DPR = coarse ? [2.5, 2, 1.6, 1.25] : [2, 1.5, 1.15, 0.9];
+  // Telefon orta kalite 2.0 → 1.8: ~%20 daha az piksel (her pikselde PBR + ışıklar + bloom);
+  // küçük ekranda keskinlik farkı görünmez.
+  const QUALITY_DPR = coarse ? [2.4, 1.8, 1.5, 1.2] : [2, 1.5, 1.15, 0.9];
   /** per tier: full skeleton updates a frame, and how far out zombies keep their skinned model */
   const QUALITY_POSES = [14, 12, 9, 6];
   const QUALITY_LOD = [1, 1, 0.85, 0.72];
@@ -3319,13 +3321,19 @@ export function createArena(container: HTMLElement, opts: { loadout?: RunLoadout
   // Yükleme/ilk sahne derlemesi takılmaları kaliteyi düşürmesin
   const tuneFrom = performance.now() + 8000;
   let lastDowngrade = 0;
+  /** bu oturumda yavaş kaldığı görülen en iyi kademe: oraya otomatik geri çıkma (gidip gelme
+   *  her seferinde shader derleyip takılma yapıyordu) */
+  let slowCeiling = -1;
+  // ~48 fps altı 3 sn sürerse düşür (eskisi 38 fps: 40 fps'te kasan telefon hiç düşmüyordu)
+  const SLOW_FRAME_MS = 21;
   const tuneQuality = (frameMs: number) => {
     frameEma += (Math.min(100, frameMs) - frameEma) * 0.05;
     if (performance.now() < tuneFrom) return;
-    if (frameEma > 26) {
+    if (frameEma > SLOW_FRAME_MS) {
       slowFor += frameMs / 1000;
       fastFor = 0;
       if (slowFor > 3 && quality < 3) {
+        slowCeiling = Math.max(slowCeiling, quality);
         applyQuality(quality + 1);
         lastDowngrade = performance.now();
         slowFor = 0;
@@ -3336,7 +3344,7 @@ export function createArena(container: HTMLElement, opts: { loadout?: RunLoadout
       // düşen kalite bir daha geri gelmiyordu
       fastFor += frameMs / 1000;
       slowFor = 0;
-      if (fastFor > 8 && quality > 1 && performance.now() - lastDowngrade > 30_000) {
+      if (fastFor > 8 && quality > 1 && quality - 1 > slowCeiling && performance.now() - lastDowngrade > 30_000) {
         applyQuality(quality - 1);
         fastFor = 0;
       }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MapBuilder, setMapAnisotropy, type MapAnchors } from './mapBuilder';
+import { MapBuilder, setMapAnisotropy, setMapMobileBudget, type MapAnchors } from './mapBuilder';
 import { MAPS, type MapDef, type MapId } from './mapDefs';
 import type { MapBuildResult } from './map';
 import { WeatherFx } from './weather';
@@ -26,6 +26,7 @@ export interface GameMap extends MapBuildResult {
 export function buildGameMap(scene: THREE.Scene, id: MapId, renderer?: THREE.WebGLRenderer): GameMap {
   const def = MAPS[id] ?? MAPS.city;
   if (renderer) setMapAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  setMapMobileBudget(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const b = new MapBuilder(scene, def.half, def.seed);
   def.build(b);
 

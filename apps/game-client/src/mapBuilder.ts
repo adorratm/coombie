@@ -183,6 +183,17 @@ let anisotropy = 8;
 export function setMapAnisotropy(a: number): void {
   anisotropy = a;
 }
+
+/**
+ * Telefon bütçesi. three.js her ışığı her pikselde hesaplar (menzil dışındakiler dahil):
+ * mobilde harita ışıkları 4 → 2. Kum torbası yuvarlatması da telefonda tek dilim.
+ */
+let mapLightBudget = 4;
+let lowPolyProps = false;
+export function setMapMobileBudget(mobile: boolean): void {
+  mapLightBudget = mobile ? 2 : 4;
+  lowPolyProps = mobile;
+}
 function tex(id: string, kind: 'c' | 'n' | 'r'): THREE.Texture {
   const key = `${id}_${kind}`;
   let t = texCache.get(key);
@@ -832,7 +843,7 @@ export class MapBuilder {
     this.add(m);
     this.collideRect(cx, cz, width - 0.4, len, rot);
     for (let t = -len / 2; t <= len / 2; t += Math.max(3, width / 2)) this.clear(cx + Math.sin(rot) * t, cz + Math.cos(rot) * t, width / 2 + 1);
-    if (this.lights.length < 4 && this.rng() < 0.6) {
+    if (this.lights.length < mapLightBudget && this.rng() < 0.6) {
       const l = new THREE.PointLight(0xff6a20, 8, 16, 1.8);
       l.position.set(cx, 1.5, cz);
       l.userData.flicker = true;
@@ -868,7 +879,9 @@ export class MapBuilder {
   sandbags(x1: number, z1: number, x2: number, z2: number): void {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const rot = Math.atan2(x2 - x1, z2 - z1);
-    const bag = this.geo(new RoundedBoxGeometry(0.52, 0.24, 0.82, 4, 0.1));
+    // 4 dilim = torba başına 972 üçgen (haritada ~250 torba, gölge geçişinde bir kez daha).
+    // Tepeden kamerada 2 dilim (300) aynı görünür; telefonda 1 (108).
+    const bag = this.geo(new RoundedBoxGeometry(0.52, 0.24, 0.82, lowPolyProps ? 1 : 2, 0.1));
     const mat = pbr('hessian_230', 0.5, { tint: 0xa99c7c, normal: 1.8 });
     const n = Math.max(1, Math.round(len / 0.9));
     const rows = 3;
@@ -1014,7 +1027,7 @@ export class MapBuilder {
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.04, z);
     this.add(m);
-    if (real && this.lights.length < 3) {
+    if (real && this.lights.length < Math.min(3, mapLightBudget)) {
       const l = new THREE.PointLight(color, 14, 16, 1.8);
       l.position.set(x, 4.5, z);
       this.add(l);
@@ -1025,7 +1038,7 @@ export class MapBuilder {
   /** Burning barrel / campfire flicker light. */
   fire(x: number, z: number): THREE.PointLight | null {
     this.prop('barrel_rust', x, z);
-    if (this.lights.length >= 4) return null;
+    if (this.lights.length >= mapLightBudget) return null;
     const l = new THREE.PointLight(0xff7a2a, 10, 12, 1.6);
     l.position.set(x, 1.8, z);
     l.userData.flicker = true;
@@ -1136,7 +1149,7 @@ export class MapBuilder {
 
   /** Real point light, respecting the per-map light budget. */
   pointLight(x: number, y: number, z: number, color: number, intensity: number, range: number, flicker = false): THREE.PointLight | null {
-    if (this.lights.length >= 4) return null;
+    if (this.lights.length >= mapLightBudget) return null;
     const l = new THREE.PointLight(color, intensity, range, 1.8);
     l.position.set(x, y, z);
     if (flicker) l.userData.flicker = true;

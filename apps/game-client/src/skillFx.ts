@@ -251,7 +251,9 @@ export class SkillFx {
       toxic: new Layer(scene, smoke, false, 300),
     };
     // a few reusable lights for explosions
-    for (let i = 0; i < 2; i++) {
+    // telefon: tek yuva (her sahne ışığı her pikselde hesaplanır, kapalıyken bile)
+    const lightSlots = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1 : 2;
+    for (let i = 0; i < lightSlots; i++) {
       // 2 slots is enough (oldest gets reused); each scene light costs per-pixel
       // work in every lit material.
       // always visible (intensity 0 when idle): toggling visibility changes the
